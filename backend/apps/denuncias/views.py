@@ -13,6 +13,7 @@ as ``None`` for anonymous reports, and the admin endpoint uses it too.
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Prefetch
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -118,7 +119,12 @@ class ProfesionalDenunciaViewSet(
         queryset = (
             Denuncia.objects.filter(profesional_asignado=self.request.user)
             .select_related("denunciante", "profesional_asignado")
-            .prefetch_related("seguimientos")
+            .prefetch_related(
+                Prefetch(
+                    "seguimientos",
+                    queryset=SeguimientoDenuncia.objects.select_related("autor"),
+                )
+            )
         )
         estado = self.request.query_params.get("estado")
         if estado:
